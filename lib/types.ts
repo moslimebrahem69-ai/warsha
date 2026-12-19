@@ -1,0 +1,14 @@
+export type Role = "leader" | "member";
+export type Status = "todo" | "in_progress" | "review" | "changes" | "done";
+export type Profile = { id: string; full_name: string; specialty: string; skills: string[]; bio: string; phone: string };
+export type Team = { id: string; name: string; tagline: string; accent: string; invite_code: string };
+export type Member = { user_id: string; role: Role; joined_at: string; profile: Profile };
+export type Task = { id: string; team_id: string; title: string; description: string; priority: "low" | "normal" | "high" | "urgent"; due_date: string | null; assign_all: boolean; created_by: string | null; created_at: string };
+export type Assignment = { task_id: string; user_id: string; team_id: string; status: Status; note: string; feedback: string; updated_at: string };
+export type Announcement = { id: string; title: string; body: string; pinned: boolean; created_by: string | null; created_at: string };
+export type Meeting = { id: string; title: string; starts_at: string; link: string; notes: string; created_by: string | null };
+export type Msg = { id: string; team_id: string; sender: string; to_user: string | null; body: string; file_path: string | null; file_name: string | null; file_mime: string | null; created_at: string };
+export type FileRow = { id: string; uploader: string; name: string; path: string; size: number; mime: string; folder: string; description: string; created_at: string };
+export type TaskFile = { id: string; task_id: string; uploader: string; kind: "brief" | "delivery"; name: string; path: string; size: number; mime: string; created_at: string };
+export type Comment = { id: string; task_id: string; user_id: string; body: string; created_at: string };
+export type Project = { id: string; title: string; description: string; field: string; params: any; data: any; created_by: string | null; created_at: string };
