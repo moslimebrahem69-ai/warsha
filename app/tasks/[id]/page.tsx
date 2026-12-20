@@ -8,6 +8,7 @@ import { uploadFile, removeFile } from "@/lib/files";
 import { PRIORITY, STATUS } from "@/lib/brand";
 import { daysUntil, fmtDate, fmtTime } from "@/lib/utils";
 import { toast } from "@/lib/toast";
+import { sendPushNotification } from "@/lib/push";
 import type { Comment, TaskFile } from "@/lib/types";
 import Avatar from "@/components/Avatar";
 import Icon from "@/components/Icon";
@@ -47,6 +48,17 @@ export default function TaskPage() {
   const setStatus = (user: string, status: string, extra: Record<string, any> = {}) => run("st" + user + status, async () => {
     const { error } = await sb().from("task_assignments").update({ status, ...extra }).eq("task_id", id).eq("user_id", user);
     if (error) throw new Error(error.message);
+    const meName = byId(uid)?.profile.full_name?.split(" ")[0] || "عضو";
+    const leaderIds = members.filter((m) => m.role === "leader").map((m) => m.user_id);
+    if (status === "review") {
+      sendPushNotification({ teamId: team!.id, title: `تسليم جديد: ${task.title}`, body: `${meName} سلّم شغله للمراجعة`, url: `/tasks/${id}`, tag: `task-${id}`, toUserIds: leaderIds });
+    } else if (status === "done") {
+      sendPushNotification({ teamId: team!.id, title: `اتقبلت مهمتك: ${task.title}`, body: extra.feedback ? `ملاحظة القائد: ${extra.feedback}` : "تسلم إيدك!", url: `/tasks/${id}`, tag: `task-${id}`, toUserIds: [user] });
+    } else if (status === "changes") {
+      sendPushNotification({ teamId: team!.id, title: `طلب تعديل: ${task.title}`, body: extra.feedback ? `${extra.feedback}` : "راجع ملاحظة القائد على المهمة", url: `/tasks/${id}`, tag: `task-${id}`, toUserIds: [user] });
+    } else if (status === "in_progress") {
+      sendPushNotification({ teamId: team!.id, title: `بدء شغل: ${task.title}`, body: `${meName} بدأ التنفيذ`, url: `/tasks/${id}`, tag: `task-${id}`, toUserIds: leaderIds });
+    }
   });
   const upload = (list: FileList | null) => run("up", async () => {
     for (const f of Array.from(list ?? []).slice(0, 10)) {
@@ -54,7 +66,7 @@ export default function TaskPage() {
       const { error } = await sb().from("task_files").insert({ task_id: id, team_id: team!.id, uploader: uid, kind: "delivery", name: up.name, path: up.path, size: up.size, mime: up.mime });
       if (error) throw new Error(error.message);
     }
-    await loadExtra(); toast("اترفع التسليم");
+    await loadExtra(); toast("اترفع التسليم"); const meName = byId(uid)?.profile.full_name?.split(" ")[0] || "عضو"; const leaderIds = members.filter((m) => m.role === "leader").map((m) => m.user_id); sendPushNotification({ teamId: team!.id, title: `ملف تسليم جديد: ${task.title}`, body: `${meName} رفع ملف تسليم`, url: `/tasks/${id}`, tag: `task-${id}`, toUserIds: leaderIds });
   });
   const d = task.due_date ? daysUntil(task.due_date) : null;
   const brief = files.filter((f) => f.kind === "brief"), deliveries = (u: string) => files.filter((f) => f.kind === "delivery" && f.uploader === u);
@@ -111,7 +123,7 @@ export default function TaskPage() {
 
       <section className="space-y-2">
         <div className="flex items-center"><h2 className="font-extrabold me-auto">المسؤولين ({as.length})</h2>
-          {isLeader && unassigned.length > 0 && <select className="field !w-auto !py-1 text-sm" value="" aria-label="إضافة مسؤول" onChange={(e) => { const u = e.target.value; if (u) run("add", async () => { const { error } = await sb().from("task_assignments").insert({ task_id: id, user_id: u, team_id: team!.id }); if (error) throw new Error(error.message); }); }}><option value="">+ إضافة مسؤول</option>{unassigned.map((m) => <option key={m.user_id} value={m.user_id}>{m.profile.full_name}</option>)}</select>}</div>
+          {isLeader && unassigned.length > 0 && <select className="field !w-auto !py-1 text-sm" value="" aria-label="إضافة مسؤول" onChange={(e) => { const u = e.target.value; if (u) run("add", async () => { const { error } = await sb().from("task_assignments").insert({ task_id: id, user_id: u, team_id: team!.id }); if (error) throw new Error(error.message); sendPushNotification({ teamId: team!.id, title: `اتكلفت بمهمة: ${task.title}`, body: "افتح المهمة للتفاصيل", url: `/tasks/${id}`, tag: `task-${id}`, toUserIds: [u] }); }); }}><option value="">+ إضافة مسؤول</option>{unassigned.map((m) => <option key={m.user_id} value={m.user_id}>{m.profile.full_name}</option>)}</select>}</div>
         <ul className="space-y-2">{as.map((a) => {
           const m = byId(a.user_id), dl = deliveries(a.user_id);
           return (
@@ -142,7 +154,7 @@ export default function TaskPage() {
             <div className="card p-3 flex-1 min-w-0"><p className="text-xs text-muted mb-1"><b className="text-ink">{m?.profile.full_name}</b> · {fmtDate(c.created_at)} {fmtTime(c.created_at)}
               {(c.user_id === uid || isLeader) && <button aria-label="حذف" className="ms-2 text-muted hover:text-err" onClick={async () => { await sb().from("task_comments").delete().eq("id", c.id); loadExtra(); }}><Icon name="trash" size={12} /></button>}</p>
               <p className="text-sm leading-relaxed whitespace-pre-wrap" dir="auto">{c.body}</p></div></li>); })}</ul>
-        <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); const body = cmt.trim(); if (!body) return; setCmt(""); const { error } = await sb().from("task_comments").insert({ task_id: id, team_id: team!.id, user_id: uid, body }); if (error) toast(error.message); else loadExtra(); }}>
+        <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); const body = cmt.trim(); if (!body) return; setCmt(""); const { error } = await sb().from("task_comments").insert({ task_id: id, team_id: team!.id, user_id: uid, body }); if (error) toast(error.message); else { loadExtra(); const meName = byId(uid)?.profile.full_name?.split(" ")[0] || "عضو"; const targets = Array.from(new Set([...as.map((a) => a.user_id), ...members.filter((m) => m.role === "leader").map((m) => m.user_id)])); sendPushNotification({ teamId: team!.id, title: `تعليق من ${meName}: ${task.title}`, body, url: `/tasks/${id}`, tag: `task-cmt-${id}`, toUserIds: targets }); } }}>
           <input className="field" placeholder="اكتب تعليق..." value={cmt} onChange={(e) => setCmt(e.target.value)} maxLength={4000} aria-label="تعليق" />
           <button className="btn btn-accent shrink-0" aria-label="إرسال"><Icon name="send" size={18} /></button>
         </form>

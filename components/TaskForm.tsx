@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useTeam } from "@/lib/team";
 import { createTask } from "@/lib/tasksapi";
 import { toast } from "@/lib/toast";
+import { sendPushNotification } from "@/lib/push";
 import { PRIORITY } from "@/lib/brand";
 import { fmtSize } from "@/lib/utils";
 import Modal from "./Modal";
@@ -22,7 +23,7 @@ export default function TaskForm({ onClose }: { onClose: () => void }) {
     if (!title.trim()) return setErr("اكتب عنوان المهمة.");
     if (assignees !== "all" && !assignees.length) return setErr("اختار حد أو «الكل».");
     setBusy(true); setErr("");
-    try { await createTask({ teamId: team!.id, userId: session!.user.id, title, description: desc, priority, dueDate: due, assignees, files }); toast("اتنشرت المهمة"); await reload(); onClose(); }
+    try { await createTask({ teamId: team!.id, userId: session!.user.id, title, description: desc, priority, dueDate: due, assignees, files }); toast("اتنشرت المهمة"); sendPushNotification({ teamId: team!.id, title: `مهمة جديدة: ${title.trim()}`, body: desc.trim() || "افتح المهمة للتفاصيل", url: "/tasks", tag: "task-new", toUserIds: assignees === "all" ? undefined : assignees }); await reload(); onClose(); }
     catch (e: any) { setErr(e?.message || "حدث خطأ"); } finally { setBusy(false); }
   }
   return (

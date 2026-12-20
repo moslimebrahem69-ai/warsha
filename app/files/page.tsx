@@ -5,6 +5,7 @@ import { useTeam } from "@/lib/team";
 import { uploadFile, removeFile, signedUrl } from "@/lib/files";
 import { fmtDate, fmtSize } from "@/lib/utils";
 import { toast } from "@/lib/toast";
+import { sendPushNotification } from "@/lib/push";
 import type { FileRow } from "@/lib/types";
 import Icon from "@/components/Icon";
 import Avatar from "@/components/Avatar";
@@ -36,6 +37,8 @@ export default function Files() {
         const up = await uploadFile(tid, "files", f);
         const { error } = await sb().from("files").insert({ team_id: tid, uploader: uid, name: up.name, path: up.path, size: up.size, mime: up.mime, folder: upFolder });
         if (error) throw new Error(error.message);
+        const meName = byId(uid)?.profile.full_name?.split(" ")[0] || "عضو";
+        sendPushNotification({ teamId: tid, title: `ملف جديد من ${meName}`, body: `${up.name} (مجلد: ${upFolder})`, url: "/files", tag: "files" });
       } catch (e: any) { toast(e?.message || `فشل رفع ${f.name}`); }
     }
     setBusy(""); if (pick.current) pick.current.value = ""; load();
