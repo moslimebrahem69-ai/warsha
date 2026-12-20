@@ -6,6 +6,7 @@ import { useTeam } from "@/lib/team";
 import { STATUS } from "@/lib/brand";
 import { daysUntil, fmtDate, fmtTime } from "@/lib/utils";
 import { toast } from "@/lib/toast";
+import { sendPushNotification } from "@/lib/push";
 import Avatar from "@/components/Avatar";
 import Icon from "@/components/Icon";
 import Modal from "@/components/Modal";
@@ -358,6 +359,7 @@ function AnnForm({ onClose }: { onClose: () => void }) {
           setBusy(false);
           if (error) return toast(error.message);
           toast("اتنشر الإعلان");
+          sendPushNotification({ teamId: team!.id, title: `إعلان جديد: ${title.trim()}`, body: body.trim() || "افتح التطبيق للتفاصيل", url: "/", tag: "announcement" });
           await reload();
           onClose();
         }}
@@ -418,6 +420,7 @@ function MeetForm({ onClose }: { onClose: () => void }) {
           setBusy(false);
           if (error) return toast(error.message);
           toast("اتجدول الاجتماع");
+          sendPushNotification({ teamId: team!.id, title: `اجتماع جديد: ${title.trim()}`, body: fmtTime(when), url: "/", tag: "meeting" });
           await reload();
           onClose();
         }}

@@ -1,7 +1,7 @@
 export type Role = "leader" | "member";
 export type Status = "todo" | "in_progress" | "review" | "changes" | "done";
 export type Profile = { id: string; full_name: string; specialty: string; skills: string[]; bio: string; phone: string; avatar_url?: string | null };
-export type Team = { id: string; name: string; tagline: string; accent: string; invite_code: string };
+export type Team = { id: string; name: string; tagline: string; accent: string; invite_code: string; logo_url?: string | null };
 export type Member = { user_id: string; role: Role; joined_at: string; profile: Profile };
 export type Task = { id: string; team_id: string; title: string; description: string; priority: "low" | "normal" | "high" | "urgent"; due_date: string | null; assign_all: boolean; created_by: string | null; created_at: string };
 export type Assignment = { task_id: string; user_id: string; team_id: string; status: Status; note: string; feedback: string; updated_at: string };

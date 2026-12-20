@@ -5,6 +5,7 @@ import { useTeam } from "@/lib/team";
 import { uploadFile, removeFile } from "@/lib/files";
 import { fmtDate, fmtTime } from "@/lib/utils";
 import { toast } from "@/lib/toast";
+import { sendPushNotification } from "@/lib/push";
 import type { Msg } from "@/lib/types";
 import Avatar from "@/components/Avatar";
 import Icon from "@/components/Icon";
@@ -53,6 +54,8 @@ export default function Chat() {
     const { data, error } = await sb().from("messages").insert({ team_id: tid, sender: uid, to_user: other, body, ...extra }).select("*").single();
     if (error) { toast(error.message); setText(body); return; }
     setMsgs((x) => (x.some((y) => y.id === (data as Msg).id) ? x : [...x, data as Msg]));
+    const senderName = byId(uid)?.profile.full_name?.split(" ")[0] || "عضو";
+    sendPushNotification({ teamId: tid, title: other ? `رسالة من ${senderName}` : `${senderName} في الشات العام`, body: body || (extra?.file_name ? `ملف: ${extra.file_name}` : "رسالة جديدة"), url: "/chat", tag: other ? `dm-${uid}` : "chat-general", toUserIds: other ? [other] : undefined });
   }
   async function sendFile(list: FileList | null) {
     if (!list?.length) return;

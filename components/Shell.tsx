@@ -102,7 +102,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-64 shrink-0 flex-col gap-1 p-4 border-e border-line bg-panel sticky top-0 h-dvh print:hidden">
         <div className="flex items-center gap-3 px-2 pb-4 mb-2 border-b border-line">
-          <img src="/icons/icon-192.png" alt="" className="w-10 h-10 rounded-xl shadow-sm" />
+          <img src={team!.logo_url || "/icons/icon-192.png"} alt="" className="w-10 h-10 rounded-xl shadow-sm object-cover" />
           <div className="min-w-0">
             <p className="font-extrabold leading-tight truncate">{team!.name}</p>
             <p className="text-xs text-muted truncate">{team!.tagline || BRAND.name}</p>
@@ -160,7 +160,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       <div className="md:hidden sticky top-0 z-40 glass border-b border-line pt-[env(safe-area-inset-top)] print:hidden">
         <div className="h-14 px-4 flex items-center gap-3">
           <Link href="/" className="flex items-center gap-2.5 min-w-0 flex-1">
-            <img src="/icons/icon-192.png" alt="" className="w-8 h-8 rounded-xl shrink-0" />
+            <img src={team!.logo_url || "/icons/icon-192.png"} alt="" className="w-8 h-8 rounded-xl shrink-0 object-cover" />
             <div className="min-w-0">
               <p className="font-extrabold text-sm leading-tight truncate">{team!.name}</p>
               <p className="text-[10px] text-muted leading-tight truncate">

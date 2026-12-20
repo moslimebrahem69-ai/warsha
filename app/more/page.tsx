@@ -1,17 +1,20 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { sb } from "@/lib/supabase";
 import { useTeam } from "@/lib/team";
-import { uploadAvatar, deleteAvatar } from "@/lib/avatar";
+import { uploadAvatarBlob, deleteAvatar } from "@/lib/avatar";
+import { getPushStatus, enablePush, disablePush } from "@/lib/push";
 import { LINKS, SPECIALTIES } from "@/lib/brand";
 import { toast } from "@/lib/toast";
 import Avatar from "@/components/Avatar";
 import Icon from "@/components/Icon";
 import InstallButton from "@/components/InstallButton";
+import ImageCropModal from "@/components/ImageCropModal";
+import ImageLightbox from "@/components/ImageLightbox";
 
 export default function More() {
-  const { profile, session, reload, signOut } = useTeam();
+  const { team, profile, session, reload, signOut } = useTeam();
   const uid = session!.user.id;
   const pick = useRef<HTMLInputElement>(null);
 
@@ -24,9 +27,19 @@ export default function More() {
   });
   const [busy, setBusy] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  const [pushState, setPushState] = useState<"loading" | "unsupported" | "unconfigured" | "denied" | "enabled" | "disabled">("loading");
+  const [pushBusy, setPushBusy] = useState(false);
+
   const [theme, setTheme] = useState<string>(() => {
     try { return JSON.parse(localStorage.getItem("warsha-theme") || '"auto"'); } catch { return "auto"; }
   });
+
+  useEffect(() => {
+    getPushStatus().then(setPushState);
+  }, []);
 
   const pickTheme = (t: string) => {
     setTheme(t);
@@ -34,18 +47,27 @@ export default function More() {
     window.dispatchEvent(new Event("warsha-theme"));
   };
 
-  async function onPickAvatar(file?: File) {
-    if (!file || avatarBusy) return;
+  function onSelectFile(file?: File) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast("اختار ملف صورة (JPG / PNG / WebP).");
+      return;
+    }
+    setCropFile(file);
+    if (pick.current) pick.current.value = "";
+  }
+
+  async function onSaveCropped(blob: Blob) {
     setAvatarBusy(true);
     try {
-      await uploadAvatar(uid, file);
+      await uploadAvatarBlob(uid, blob);
+      setCropFile(null);
       toast("اتحدّثت صورتك");
       await reload();
     } catch (e: any) {
-      toast(e?.message || "تعذّر رفع الصورة. اتأكد إنك شغّلت كود SQL الخاص بالصور.");
+      toast(e?.message || "تعذّر رفع الصورة.");
     } finally {
       setAvatarBusy(false);
-      if (pick.current) pick.current.value = "";
     }
   }
 
@@ -61,6 +83,27 @@ export default function More() {
       toast(e?.message || "تعذّر حذف الصورة");
     } finally {
       setAvatarBusy(false);
+    }
+  }
+
+  async function togglePush() {
+    if (!team || pushBusy) return;
+    setPushBusy(true);
+    try {
+      if (pushState === "enabled") {
+        await disablePush();
+        setPushState("disabled");
+        toast("اتقفلت الإشعارات على الجهاز ده");
+      } else {
+        await enablePush(uid, team.id);
+        setPushState("enabled");
+        toast("اتفعّلت الإشعارات بنجاح");
+      }
+    } catch (e: any) {
+      toast(e?.message || "تعذّر تفعيل الإشعارات");
+      getPushStatus().then(setPushState);
+    } finally {
+      setPushBusy(false);
     }
   }
 
@@ -108,16 +151,17 @@ export default function More() {
         </Link>
       </div>
 
-      {/* Profile Card with WhatsApp-style Avatar Uploader */}
+      {/* Profile Card: Tap avatar to VIEW full screen, tap camera/button to CHANGE with Crop & Zoom */}
       <form onSubmit={save} className="card p-5 space-y-5">
         <div className="flex flex-col items-center gap-3 pb-4 border-b border-line">
           <div className="relative">
             <button
               type="button"
-              onClick={() => pick.current?.click()}
+              onClick={() => (profile?.avatar_url ? setPreviewOpen(true) : pick.current?.click())}
               disabled={avatarBusy}
               className="relative rounded-full ring-4 ring-soft active:scale-95 transition-transform"
-              aria-label="تغيير صورة البروفايل"
+              aria-label={profile?.avatar_url ? "عرض صورة البروفايل" : "رفع صورة البروفايل"}
+              title={profile?.avatar_url ? "اضغط لعرض الصورة" : "اضغط لاختيار صورة"}
             >
               <Avatar
                 name={f.full_name || profile?.full_name || session?.user.email || "?"}
@@ -135,7 +179,7 @@ export default function More() {
               type="button"
               onClick={() => pick.current?.click()}
               disabled={avatarBusy}
-              aria-label="اختر صورة"
+              aria-label="تغيير صورة البروفايل"
               className="absolute bottom-0 end-0 w-9 h-9 rounded-full bg-accent text-accent-fg border-2 border-panel grid place-items-center shadow-lg active:scale-95 transition-transform"
             >
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -148,13 +192,15 @@ export default function More() {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               className="hidden"
-              onChange={(e) => onPickAvatar(e.target.files?.[0])}
+              onChange={(e) => onSelectFile(e.target.files?.[0])}
             />
           </div>
 
           <div className="text-center">
             <p className="font-extrabold text-base">{profile?.full_name || "عضو"}</p>
-            <p className="text-xs text-muted">{profile?.specialty || "اضغط على الكاميرا لرفع صورتك"}</p>
+            <p className="text-xs text-muted">
+              {profile?.avatar_url ? "اضغط على الصورة لتكبيرها · الكاميرا لتغييرها" : "اضغط على الكاميرا لرفع صورتك"}
+            </p>
           </div>
 
           <div className="flex gap-2">
@@ -246,6 +292,36 @@ export default function More() {
         </button>
       </form>
 
+      {/* Push Notifications Card */}
+      <section className="card-subtle p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-extrabold">الإشعارات</h2>
+            <p className="text-xs text-muted mt-0.5">
+              {pushState === "enabled"
+                ? "مفعّلة — هيوصلك إشعار فوري بالمهام والإعلانات والرسائل حتى لو التطبيق مقفول."
+                : pushState === "denied"
+                ? "مرفوضة من إعدادات المتصفح — اسمح بالإشعارات للموقع وجرّب تاني."
+                : pushState === "unconfigured"
+                ? "مستنية إضافة مفاتيح VAPID في إعدادات Vercel."
+                : pushState === "unsupported"
+                ? "المتصفح ده مش بيدعم إشعارات الخلفية."
+                : "فعّلها علشان يوصلك إشعار بالمهام والرسائل الجديدة حتى لو قافل التطبيق."}
+            </p>
+          </div>
+          {pushState !== "unsupported" && pushState !== "loading" && (
+            <button
+              type="button"
+              onClick={togglePush}
+              disabled={pushBusy || pushState === "unconfigured" || pushState === "denied"}
+              className={`btn shrink-0 ${pushState === "enabled" ? "" : "btn-accent"}`}
+            >
+              {pushBusy ? "..." : pushState === "enabled" ? "إيقاف" : "تفعيل"}
+            </button>
+          )}
+        </div>
+      </section>
+
       <section className="card-subtle p-5">
         <h2 className="font-extrabold mb-3">المظهر</h2>
         <div className="flex gap-2">
@@ -293,6 +369,25 @@ export default function More() {
           </span>
         ))}
       </p>
+
+      {cropFile && (
+        <ImageCropModal
+          file={cropFile}
+          title="ضبط صورة البروفايل"
+          shape="circle"
+          outputSize={512}
+          onCancel={() => setCropFile(null)}
+          onConfirm={onSaveCropped}
+        />
+      )}
+
+      {previewOpen && profile?.avatar_url && (
+        <ImageLightbox
+          src={profile.avatar_url}
+          alt={profile.full_name || "صورة البروفايل"}
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </div>
   );
 }
