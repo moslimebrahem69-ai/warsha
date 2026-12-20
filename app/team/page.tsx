@@ -28,7 +28,7 @@ export default function TeamPage() {
         const a = assignments.filter((x) => x.user_id === m.user_id), done = a.filter((x) => x.status === "done").length, open = a.filter((x) => x.status !== "done").length;
         return (
           <li key={m.user_id} className="card p-4 space-y-3">
-            <div className="flex items-start gap-3"><Avatar name={m.profile.full_name} id={m.user_id} size={46} online={online.has(m.user_id)} />
+            <div className="flex items-start gap-3"><Avatar name={m.profile.full_name} id={m.user_id} src={m.profile.avatar_url} size={46} online={online.has(m.user_id)} />
               <div className="min-w-0 flex-1"><p className="font-extrabold flex items-center gap-2 flex-wrap">{m.profile.full_name}{m.role === "leader" && <span className="chip !text-[10px] !py-0 text-accent">قائد</span>}{m.user_id === uid && <span className="chip !text-[10px] !py-0">أنت</span>}</p>
                 <p className="text-sm text-accent font-bold">{m.profile.specialty || <span className="text-muted font-normal">لم يحدّد تخصصه</span>}</p></div></div>
             {m.profile.skills.length > 0 && <div className="flex flex-wrap gap-1">{m.profile.skills.map((s) => <span key={s} className="chip !text-[11px] !py-0.5">{s}</span>)}</div>}

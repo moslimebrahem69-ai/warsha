@@ -32,7 +32,7 @@ export default function Tasks() {
       <Link href={`/tasks/${x.t.id}`} className="card p-3 block hover:bg-panel2 transition-colors">
         <div className="flex items-start gap-2"><p className="font-bold leading-snug flex-1" dir="auto">{x.t.title}</p><span className={`text-[11px] font-extrabold shrink-0 ${PRIORITY[x.t.priority].cls}`}>{PRIORITY[x.t.priority].label}</span></div>
         <div className="flex items-center gap-2 mt-2.5">
-          <div className="flex -space-x-2 rtl:space-x-reverse">{x.as.slice(0, 4).map((a) => { const m = members.find((m) => m.user_id === a.user_id); return <span key={a.user_id} className="ring-2 ring-panel rounded-full"><Avatar name={m?.profile.full_name ?? "?"} id={a.user_id} size={24} /></span>; })}</div>
+          <div className="flex -space-x-2 rtl:space-x-reverse">{x.as.slice(0, 4).map((a) => { const m = members.find((m) => m.user_id === a.user_id); return <span key={a.user_id} className="ring-2 ring-panel rounded-full"><Avatar name={m?.profile.full_name ?? "?"} id={a.user_id} src={m?.profile.avatar_url} size={24} /></span>; })}</div>
           {x.t.assign_all && <span className="chip !text-[10px] !py-0">الكل</span>}
           {x.as.length > 4 && <span className="text-xs text-muted">+{x.as.length - 4}</span>}
           <span className="ms-auto flex items-center gap-1.5">{d !== null && x.status !== "done" && <span className={`text-[11px] font-bold ${d < 0 ? "text-err" : d <= 1 ? "text-warn" : "text-muted"}`}>{d < 0 ? "متأخرة" : fmtDate(x.t.due_date!)}</span>}

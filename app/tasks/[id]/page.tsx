@@ -116,7 +116,7 @@ export default function TaskPage() {
           const m = byId(a.user_id), dl = deliveries(a.user_id);
           return (
             <li key={a.user_id} className="card p-3 space-y-2">
-              <div className="flex items-center gap-3"><Avatar name={m?.profile.full_name ?? "?"} id={a.user_id} size={34} /><div className="min-w-0 flex-1"><p className="font-bold text-sm truncate">{m?.profile.full_name}</p><p className="text-xs text-muted truncate">{m?.profile.specialty}</p></div>
+              <div className="flex items-center gap-3"><Avatar name={m?.profile.full_name ?? "?"} id={a.user_id} src={m?.profile.avatar_url} size={34} /><div className="min-w-0 flex-1"><p className="font-bold text-sm truncate">{m?.profile.full_name}</p><p className="text-xs text-muted truncate">{m?.profile.specialty}</p></div>
                 <span className={`chip ${STATUS[a.status].cls}`}><span className="w-2 h-2 rounded-full" style={{ background: STATUS[a.status].dot }} />{STATUS[a.status].label}</span>
                 {isLeader && <button aria-label="إزالة التكليف" className="p-1 text-muted hover:text-err" onClick={() => run("rm", async () => { await sb().from("task_assignments").delete().eq("task_id", id).eq("user_id", a.user_id); })}><Icon name="close" size={16} /></button>}</div>
               {(a.user_id !== uid || isLeader) && a.note && <p className="text-sm bg-panel2 rounded-xl p-2.5 leading-relaxed" dir="auto"><b>ملاحظته: </b>{a.note}</p>}
@@ -138,7 +138,7 @@ export default function TaskPage() {
       <section className="space-y-3">
         <h2 className="font-extrabold">النقاش ({comments.length})</h2>
         <ul className="space-y-2">{comments.map((c) => { const m = byId(c.user_id); return (
-          <li key={c.id} className="flex gap-2.5"><Avatar name={m?.profile.full_name ?? "?"} id={c.user_id} size={30} />
+          <li key={c.id} className="flex gap-2.5"><Avatar name={m?.profile.full_name ?? "?"} id={c.user_id} src={m?.profile.avatar_url} size={30} />
             <div className="card p-3 flex-1 min-w-0"><p className="text-xs text-muted mb-1"><b className="text-ink">{m?.profile.full_name}</b> · {fmtDate(c.created_at)} {fmtTime(c.created_at)}
               {(c.user_id === uid || isLeader) && <button aria-label="حذف" className="ms-2 text-muted hover:text-err" onClick={async () => { await sb().from("task_comments").delete().eq("id", c.id); loadExtra(); }}><Icon name="trash" size={12} /></button>}</p>
               <p className="text-sm leading-relaxed whitespace-pre-wrap" dir="auto">{c.body}</p></div></li>); })}</ul>

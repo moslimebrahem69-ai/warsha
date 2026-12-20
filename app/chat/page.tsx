@@ -72,7 +72,7 @@ export default function Chat() {
         <p className="text-[11px] font-bold text-muted px-2 pt-2">رسائل خاصة</p>
         {others.map((m) => (
           <button key={m.user_id} className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-start ${chan === `dm:${m.user_id}` ? "bg-soft" : "hover:bg-panel2"}`} onClick={() => { setChan(`dm:${m.user_id}`); setOpen(true); }}>
-            <Avatar name={m.profile.full_name} id={m.user_id} size={36} online={online.has(m.user_id)} />
+            <Avatar name={m.profile.full_name} id={m.user_id} src={m.profile.avatar_url} size={36} online={online.has(m.user_id)} />
             <span className="min-w-0 flex-1"><span className="block font-bold text-sm truncate">{m.profile.full_name}</span><span className="block text-[11px] text-muted truncate">{m.profile.specialty}</span></span>
             {!!unread[`dm:${m.user_id}`] && <span className="text-xs rounded-full bg-accent text-accent-fg px-2">{unread[`dm:${m.user_id}`]}</span>}</button>
         ))}
@@ -82,7 +82,7 @@ export default function Chat() {
       <section className={`${open ? "flex" : "hidden"} md:flex card flex-col overflow-hidden h-full`}>
         <header className="flex items-center gap-2 p-3 border-b border-line">
           <button className="md:hidden p-1" onClick={() => setOpen(false)} aria-label="رجوع"><span className="inline-block rotate-180"><Icon name="back" /></span></button>
-          {other ? <Avatar name={title} id={other} size={32} online={online.has(other)} /> : <span className="grid place-items-center w-8 h-8 rounded-full bg-accent text-accent-fg"><Icon name="team" size={16} /></span>}
+          {other ? <Avatar name={title} id={other} src={byId(other)?.profile.avatar_url} size={32} online={online.has(other)} /> : <span className="grid place-items-center w-8 h-8 rounded-full bg-accent text-accent-fg"><Icon name="team" size={16} /></span>}
           <div><p className="font-extrabold leading-tight">{title}</p><p className="text-[11px] text-muted">{other ? (online.has(other) ? "متصل الآن" : "غير متصل") : `${online.size} متصل من ${members.length}`}</p></div>
         </header>
         <div className="flex-1 min-h-0 overflow-auto thin p-3 space-y-1.5">

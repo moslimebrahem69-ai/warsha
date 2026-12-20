@@ -61,7 +61,7 @@ export default function Files() {
           <li key={r.id} className="card p-3 flex items-start gap-3">
             <button onClick={() => open(r)} className="grid place-items-center w-12 h-12 rounded-xl bg-soft text-accent font-extrabold text-xs shrink-0" aria-label={`فتح ${r.name}`}>{isImage(r.mime, r.name) ? <Icon name="files" size={22} /> : ext(r.name) || <Icon name="file" />}</button>
             <div className="min-w-0 flex-1"><button onClick={() => open(r)} className="font-bold text-sm truncate block max-w-full text-start" dir="auto">{r.name}</button>
-              <p className="text-[11px] text-muted flex items-center gap-1.5 mt-0.5"><Avatar name={u?.profile.full_name ?? "?"} id={r.uploader} size={16} />{u?.profile.full_name?.split(" ")[0]} · {fmtSize(r.size)} · {fmtDate(r.created_at)}</p>
+              <p className="text-[11px] text-muted flex items-center gap-1.5 mt-0.5"><Avatar name={u?.profile.full_name ?? "?"} id={r.uploader} src={u?.profile.avatar_url} size={16} />{u?.profile.full_name?.split(" ")[0]} · {fmtSize(r.size)} · {fmtDate(r.created_at)}</p>
               <span className="chip !text-[10px] !py-0 mt-1.5">{r.folder}</span></div>
             <div className="flex flex-col">
               <button aria-label="تحميل" className="p-1 text-muted hover:text-accent" onClick={() => open(r, true)}><Icon name="download" size={16} /></button>
