@@ -1,4 +1,4 @@
-const CACHE = "warsha-v2";
+const CACHE = "warsha-v3";
 const PAGES = ["/"];
 
 self.addEventListener("install", (e) => {
